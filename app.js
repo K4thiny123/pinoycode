@@ -236,7 +236,7 @@ const SESS_KEY = "pinoycode_session";
 const wsKey = email => "pinoycode_ws_" + email;
 
 function getUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; } }
-function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch {} }
 function loadWS(email) {
   try {
     const w = JSON.parse(localStorage.getItem(wsKey(email)));
@@ -251,7 +251,7 @@ function freshWS() {
   p.snapshot = { ...p.files };
   return { projects: [p], activeProjectId: p.id, openTabs: ["index.html"], activeFile: "index.html", view: "explorer", theme: "midnight", fontSize: 13, wordWrap: false, enabledExt: [], deployments: [] };
 }
-function saveWS() { if (S.user) localStorage.setItem(wsKey(S.user.email), JSON.stringify(S.workspace)); }
+function saveWS() { if (S.user) try { localStorage.setItem(wsKey(S.user.email), JSON.stringify(S.workspace)); } catch {} }
 const S = { user: null, workspace: null, authMode: "login", view: "explorer", panel: "terminal", paletteIdx: 0, paletteItems: [], runId: 0, installEvt: null };
 const project = () => S.workspace.projects.find(p => p.id === S.workspace.activeProjectId) || S.workspace.projects[0];
 
@@ -895,7 +895,7 @@ function pickPalette(i) {
 }
 
 function doLogout() {
-  localStorage.removeItem(SESS_KEY);
+  try { localStorage.removeItem(SESS_KEY); } catch {}
   S.user = null; S.workspace = null;
   $("#ide").classList.add("hidden");
   $("#auth").classList.remove("hidden");
@@ -915,7 +915,7 @@ function login(email, pass, name) {
     if (!u || u.pass !== encPass(pass)) { $("#authError").textContent = "Wrong email or password."; $("#authError").classList.remove("hidden"); return; }
   }
   S.user = u;
-  localStorage.setItem(SESS_KEY, email);
+  try { localStorage.setItem(SESS_KEY, email); } catch {}
   $("#authError").classList.add("hidden");
   openIDE();
   toast(`Welcome, ${esc(u.name)}! ☁️`);
@@ -925,7 +925,7 @@ function demoLogin() {
   let u = users.find(x => x.email === "demo@pinoycode.app");
   if (!u) { u = { email: "demo@pinoycode.app", name: "Demo Coder", pass: encPass("demo1234"), plan: "free", createdAt: now() }; users.push(u); saveUsers(users); }
   S.user = u;
-  localStorage.setItem(SESS_KEY, u.email);
+  try { localStorage.setItem(SESS_KEY, u.email); } catch {}
   openIDE();
   toast("Demo workspace ready ✨");
 }
@@ -1038,7 +1038,7 @@ function bindGlobal() {
 
 function init() {
   bindGlobal();
-  const sess = localStorage.getItem(SESS_KEY);
+  let sess = ""; try { sess = localStorage.getItem(SESS_KEY); } catch {}
   if (sess) {
     const u = getUsers().find(x => x.email === sess);
     if (u) { S.user = u; openIDE(); }
