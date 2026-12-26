@@ -252,7 +252,7 @@ function freshWS() {
   return { projects: [p], activeProjectId: p.id, openTabs: ["index.html"], activeFile: "index.html", view: "explorer", theme: "midnight", fontSize: 13, wordWrap: false, enabledExt: [], deployments: [] };
 }
 function saveWS() { if (S.user) try { localStorage.setItem(wsKey(S.user.email), JSON.stringify(S.workspace)); } catch {} }
-const S = { user: null, workspace: null, authMode: "login", view: "explorer", panel: "terminal", paletteIdx: 0, paletteItems: [], runId: 0, installEvt: null };
+const S = { user: null, workspace: null, authMode: "login", view: "explorer", panel: "terminal", paletteIdx: 0, paletteItems: [], runId: 0, installEvt: null, gh: null };
 const project = () => S.workspace.projects.find(p => p.id === S.workspace.activeProjectId) || S.workspace.projects[0];
 
 const EXTENSIONS = [
@@ -509,7 +509,7 @@ function renderSide() {
       <button class="side-btn" data-cmd="deploy">⬆ Build &amp; Deploy <small>PRO</small></button>
       <button class="side-btn" data-cmd="sync">☁ Cloud Sync <small>PRO</small></button>
       <button class="side-btn" data-cmd="domain">🌐 Custom Domain <small>PRO</small></button>
-      <div class="side-card"><b>PinoyCode Cloud</b><p>I-deploy ang iyong app sa isang live link na pwede mong ibahagi. Libre ang pag-code; Pro lang ang pag-publish.</p></div>`;
+      <div class="side-card"><b>Real live deploy</b><p>I-publish ang iyong project sa GitHub Pages na may tunay na link na bubuksan sa Chrome. Ikonekta ang GitHub sa Settings. Pro lang ang pag-publish.</p></div>`;
     $$("[data-cmd]", body).forEach(b => b.onclick = () => commands[b.dataset.cmd] && commands[b.dataset.cmd]());
   }
   else if (v === "extensions") {
@@ -537,6 +537,7 @@ function renderSide() {
       <div class="side-section">ACCOUNT</div>
       <div class="side-card"><b>${esc(S.user.name)}</b><p>${esc(S.user.email)} · <span style="color:var(--gold);font-weight:700">${S.user.plan.toUpperCase()}</span></p></div>
       <button class="side-btn" data-s="plan">💎 Manage plan <small>PRO</small></button>
+      <button class="side-btn" data-s="github">⌥ ${S.gh && S.gh.login ? "GitHub: @" + esc(S.gh.login) : "Connect GitHub"} <small class="free">DEPLOY</small></button>
       <button class="side-btn" data-s="install">📲 Install on Android <small class="free">PWA</small></button>
       <button class="side-btn" data-s="export">🗜 Export workspace ZIP <small class="free">FREE</small></button>
       <button class="side-btn" data-s="logout">↩ Sign out</button>`;
@@ -547,6 +548,7 @@ function renderSide() {
     $$("[data-s]", body).forEach(b => b.onclick = () => {
       const k = b.dataset.s;
       if (k === "plan") upgradeModal();
+      else if (k === "github") githubModal();
       else if (k === "install") installModal();
       else if (k === "export") commands.export();
       else if (k === "logout") doLogout();
@@ -769,6 +771,105 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
+const GH_KEY = "pinoycode_github";
+function loadGH() { try { return JSON.parse(localStorage.getItem(GH_KEY)) || { token: "", login: "" }; } catch { return { token: "", login: "" }; } }
+function saveGH(g) { S.gh = g; try { localStorage.setItem(GH_KEY, JSON.stringify(g)); } catch {} }
+const b64 = s => {
+  const b = enc.encode(s); let x = "";
+  for (let i = 0; i < b.length; i++) x += String.fromCharCode(b[i]);
+  return btoa(x);
+};
+async function ghAPI(path, opts = {}) {
+  const res = await fetch("https://api.github.com" + path, {
+    ...opts,
+    headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + S.gh.token, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) }
+  });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) { const e = new Error((data && data.message) || ("GitHub error " + res.status)); e.status = res.status; throw e; }
+  return data;
+}
+function githubModal(onConnected) {
+  const g = S.gh || loadGH();
+  modal("Connect GitHub for real deploy",
+    `<p>Para maging <b>tunay na live link</b> na bubuksan sa Chrome, ikonekta ang GitHub account mo. Gagawa ang PinoyCode ng public repo at GitHub Pages site para sa bawat project.</p>
+     <div class="field" style="margin-top:14px"><label>GitHub Personal Access Token (classic, scope: repo)</label>
+       <input id="ghToken" type="password" value="${esc(g.token || "")}" placeholder="ghp_..." autocomplete="off"></div>
+     <p style="font-size:11.5px;color:var(--faint)">Gawin sa GitHub → Settings → Developer settings → Personal access tokens → Generate new token (classic) → check <b>repo</b>. Naka-save lang ang token sa device mo, hindi ipinapadala sa ibang server.</p>`,
+    [
+      { label: "Cancel" },
+      { label: "Connect & deploy", cls: "btn-primary", fn: () => {
+        const token = $("#ghToken").value.trim();
+        if (!token) return toast("Kailangan ang token");
+        S.gh = { token, login: "" };
+        ghAPI("/user").then(u => {
+          saveGH({ token, login: u.login });
+          toast("Connected as @" + u.login + " ✓");
+          renderSide();
+          if (onConnected) onConnected();
+        }).catch(err => {
+          S.gh = loadGH();
+          toast("Token invalid: " + err.message);
+        });
+      } }
+    ]
+  );
+}
+async function deployProject() {
+  if (S.user.plan !== "pro") return upgradeModal();
+  if (!S.gh || !S.gh.token) return githubModal(() => deployProject());
+  const p = project();
+  const slug = p.name.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "pinoycode-app";
+  const repo = slug;
+  const owner = S.gh.login;
+  setPanel("output");
+  $("#pane-output").innerHTML = "";
+  const log = (m, c) => printOut(m, c || "term-info");
+  try {
+    log(`⬆ Deploying <b>${esc(p.name)}</b> to <b>${esc(owner)}/${esc(repo)}</b>…`, "term-info");
+    let exists = true;
+    try { await ghAPI(`/repos/${owner}/${repo}`); } catch (e) { if (e.status === 404) exists = false; else throw e; }
+    if (!exists) {
+      log("Creating GitHub repository…");
+      await ghAPI("/user/repos", { method: "POST", body: JSON.stringify({ name: repo, public: true, description: "Built with PinoyCode", auto_init: true }) });
+    }
+    let shas = {};
+    try {
+      const tree = await ghAPI(`/repos/${owner}/${repo}/git/trees/main?recursive=1`);
+      (tree.tree || []).forEach(t => { if (t.type === "blob") shas[t.path] = t.sha; });
+    } catch {}
+    const entries = Object.entries(p.files);
+    for (let i = 0; i < entries.length; i++) {
+      const [path, content] = entries[i];
+      const urlPath = path.split("/").map(encodeURIComponent).join("/");
+      const body = { message: "Update " + path + " via PinoyCode", content: b64(content) };
+      if (shas[path]) body.sha = shas[path];
+      await ghAPI(`/repos/${owner}/${repo}/contents/${urlPath}`, { method: "PUT", body: JSON.stringify(body) });
+      log(`✓ ${esc(path)}`);
+    }
+    log("Enabling GitHub Pages…");
+    try { await ghAPI(`/repos/${owner}/${repo}/pages`, { method: "POST", body: JSON.stringify({ source: { branch: "main", path: "/" } }) }); }
+    catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    const live = `https://${owner.toLowerCase()}.github.io/${repo}/`;
+    (S.workspace.deployments ||= []).unshift({ url: live, project: p.name, at: now() });
+    saveWS();
+    log(`🌐 Live at <b>${esc(live)}</b>`, "term-ok");
+    log("Note: unang publish ay pwede umabot ng ~1 minuto bago mag-load.", "term-info");
+    modal("Deployed! 🌐",
+      `<p>Ang <b>${esc(p.name)}</b> ay naka-publish na sa totoong website:</p>
+       <p style="font-family:var(--font-code);font-size:13px;word-break:break-all;background:var(--bg-2);padding:10px;border-radius:8px">${esc(live)}</p>
+       <p style="font-size:12px;color:var(--faint)">Buksan ito sa Chrome o ibahagi ang link. Kung 404 pa, hintayin ang ~1 minuto para matapos ang GitHub Pages build.</p>`,
+      [
+        { label: "Copy link", fn: () => { try { navigator.clipboard.writeText(live); } catch {} toast("Link copied"); } },
+        { label: "Open in Chrome ↗", cls: "btn-primary", fn: () => window.open(live, "_blank") }
+      ]
+    );
+  } catch (err) {
+    log("✕ Deploy failed: " + esc(err.message), "term-err");
+    toast("Deploy failed: " + err.message);
+  }
+}
+
 const commands = {
   run: () => runCode(),
   preview: () => setPanel("preview"),
@@ -778,20 +879,7 @@ const commands = {
     download(blob, project().name + ".zip");
     toast("ZIP downloaded ✓");
   },
-  deploy: () => {
-    if (S.user.plan !== "pro") return upgradeModal();
-    const slug = project().name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    const url = `https://${slug}.pinoycode.app`;
-    (S.workspace.deployments ||= []).unshift({ url, project: project().name, at: now() });
-    saveWS();
-    setPanel("output");
-    $("#pane-output").innerHTML = "";
-    printOut(`⬆ Building <b>${esc(project().name)}</b> (${Object.keys(project().files).length} files)…`, "term-info");
-    setTimeout(() => printOut("✓ Bundled assets &amp; minified", "term-ok"), 350);
-    setTimeout(() => printOut("✓ Uploaded to PinoyCode Cloud", "term-ok"), 750);
-    setTimeout(() => printOut(`🌐 Live at <b>${esc(url)}</b> (demo link)`, "term-ok"), 1100);
-    toast("Deployed! 🌐");
-  },
+  deploy: () => deployProject(),
   sync: () => {
     if (S.user.plan !== "pro") return upgradeModal();
     toast("Cloud sync ready (demo)");
@@ -1037,6 +1125,7 @@ function bindGlobal() {
 }
 
 function init() {
+  S.gh = loadGH();
   bindGlobal();
   let sess = ""; try { sess = localStorage.getItem(SESS_KEY); } catch {}
   if (sess) {
