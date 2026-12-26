@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1020">
+<meta name="description" content="PinoyCode — Code anywhere, even without a desktop. Sign in and build for free.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PinoyCode — Code nang walang limit</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="auth" class="auth">
+  <div class="auth-bg"><span></span><span></span><span></span></div>
+  <div class="auth-wrap">
+    <section class="auth-hero">
+      <div class="brand brand-lg">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#bg)"/><circle cx="24" cy="24" r="9" fill="url(#sun)"/><path d="M17 17l-5 7 5 7M31 17l5 7-5 7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="bg" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#312e81"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="sun" x1="15" y1="15" x2="33" y2="33"><stop stop-color="#ffd166"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs></svg>
+        </div>
+        <div class="brand-text"><span class="brand-name">Pinoy<span>Code</span></span><span class="brand-tag">Code nang walang limit</span></div>
+      </div>
+      <h1>Iyong coding studio,<br><em>kahit walang desktop.</em></h1>
+      <p class="hero-sub">Mag-login at agad na mag-code sa browser o phone. Libre ang buong editor, maraming tools, at run/preview. Bayad lang kapag gusto mo nang i-deploy sa cloud.</p>
+
+      <div class="hero-code" aria-hidden="true">
+        <div class="hero-code-bar"><i></i><i></i><i></i><span>app.js</span></div>
+        <pre><span class="c-kw">const</span> <span class="c-var">gabay</span> = <span class="c-str">"PinoyCode"</span>;
+<span class="c-kw">function</span> <span class="c-fn">build</span>(idea) {
+  <span class="c-kw">return</span> <span class="c-str">`${idea} → live na! ✨`</span>;
+}
+<span class="c-fn">console</span>.<span class="c-fn">log</span>(<span class="c-fn">build</span>(gabay));</pre>
+      </div>
+
+      <ul class="hero-feats">
+        <li><b>Libre</b> na editor, terminal, at live preview</li>
+        <li><b>30+ language &amp; tool packs</b> na pwede gamitin</li>
+        <li>Gana sa <b>web at Android</b>, i-save sa cloud mo</li>
+      </ul>
+    </section>
+
+    <section class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Sign in</button>
+        <button class="auth-tab" data-auth="signup">Create account</button>
+      </div>
+      <form id="authForm" autocomplete="off">
+        <div id="nameField" class="field hidden">
+          <label for="authName">Your name</label>
+          <input id="authName" type="text" placeholder="Juan Dela Cruz" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="authPass">Password</label>
+          <div class="pass-wrap">
+            <input id="authPass" type="password" placeholder="At least 4 characters" autocomplete="current-password" required minlength="4">
+            <button type="button" id="togglePass" class="pass-eye" aria-label="Show password">◉</button>
+          </div>
+        </div>
+        <div id="authError" class="auth-error hidden"></div>
+        <button type="submit" id="authSubmit" class="btn btn-primary btn-block">Sign in to PinoyCode</button>
+      </form>
+      <div class="auth-divider"><span>or</span></div>
+      <button type="button" id="demoBtn" class="btn btn-ghost btn-block">Try instant demo →</button>
+      <p class="auth-foot">By continuing, you agree this is a local demo workspace. Your code stays on this device.</p>
+    </section>
+  </div>
+  <div class="auth-badge">✦ <span id="authStatus">Ready to code</span></div>
+</div>
+
+<!-- ============ IDE ============ -->
+<div id="ide" class="ide hidden">
+  <header class="titlebar">
+    <div class="tb-left">
+      <button id="menuBtn" class="icon-btn mobile-only" title="Toggle sidebar">☰</button>
+      <div class="brand brand-sm">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#bg2)"/><circle cx="24" cy="24" r="9" fill="url(#sun2)"/><path d="M17 17l-5 7 5 7M31 17l5 7-5 7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="bg2" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#312e81"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="sun2" x1="15" y1="15" x2="33" y2="33"><stop stop-color="#ffd166"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs></svg>
+        </div>
+        <span class="brand-name">Pinoy<span>Code</span></span>
+      </div>
+      <div class="tb-sep"></div>
+      <button id="projectPicker" class="project-chip" title="Switch project"><span class="proj-dot"></span><span id="projectName">my-app</span><span class="chev">▾</span></button>
+    </div>
+
+    <button id="paletteBtn" class="palette-trigger"><span class="palette-icon">⌕</span><span class="palette-label">Search files or run a command…</span><kbd>⌘K</kbd></button>
+
+    <div class="tb-right">
+      <button id="runBtn" class="tb-action" title="Run code (Ctrl+Enter)">▶ <span>Run</span></button>
+      <button id="previewBtn" class="tb-action" title="Live HTML preview">◈ <span>Preview</span></button>
+      <button id="deployBtn" class="tb-action deploy-action" title="Build & Deploy (Pro)">⬆ <span>Deploy</span><span class="pro-tag">PRO</span></button>
+      <button id="themeBtn" class="icon-btn" title="Switch theme">◐</button>
+      <button id="accountBtn" class="account-chip" title="Account & plan"><span id="planPill" class="plan-pill free">FREE</span><span id="userInitial" class="avatar">U</span></button>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <nav class="activitybar" id="activitybar">
+      <button class="act active" data-view="explorer" title="Explorer"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg></button>
+      <button class="act" data-view="search" title="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+      <button class="act" data-view="scm" title="Source Control"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.5 6h4a5 5 0 015 5v.5"/></svg><span id="scmBadge" class="act-badge hidden">0</span></button>
+      <button class="act" data-view="run" title="Run & Build"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></button>
+      <button class="act" data-view="extensions" title="Extensions & Tools"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+      <div class="act-spacer"></div>
+      <button class="act" data-view="settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
+    </nav>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head"><span id="sideTitle">EXPLORER</span><div id="sideActions" class="side-actions"></div></div>
+      <div class="side-body" id="sideBody"></div>
+    </aside>
+
+    <main class="editor-area">
+      <div class="tabs" id="tabs"></div>
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="editor-wrap" id="editorWrap">
+        <div class="editor-empty" id="editorEmpty">
+          <div class="empty-logo"><svg viewBox="0 0 48 48" fill="none"><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#bg3)"/><circle cx="24" cy="24" r="9" fill="url(#sun3)"/><path d="M17 17l-5 7 5 7M31 17l5 7-5 7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="bg3" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#312e81"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="sun3" x1="15" y1="15" x2="33" y2="33"><stop stop-color="#ffd166"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs></svg></div>
+          <h2>PinoyCode</h2>
+          <p>Your studio is ready. Pick a file or start something new.</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary" id="newFileQuick">+ New file</button>
+            <button class="btn btn-ghost" id="openStarter">Open starter</button>
+            <button class="btn btn-ghost" id="paletteQuick">⌘ Command palette</button>
+          </div>
+          <div class="shortcuts">
+            <span><kbd>⌘K</kbd> Commands</span><span><kbd>⌘P</kbd> Quick open</span><span><kbd>⌘↵</kbd> Run</span><span><kbd>⌘B</kbd> Sidebar</span><span><kbd>⌘`</kbd> Terminal</span>
+          </div>
+        </div>
+        <div class="code-editor hidden" id="codeEditor">
+          <div class="gutter" id="gutter"></div>
+          <div class="code-layer" id="codeLayer"><pre id="highlight"></pre><textarea id="textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel">
+        <div class="panel-tabs">
+          <button class="ptab active" data-panel="terminal">Terminal</button>
+          <button class="ptab" data-panel="output">Output</button>
+          <button class="ptab" data-panel="preview">Preview</button>
+          <div class="panel-spacer"></div>
+          <button id="panelClear" class="panel-icon" title="Clear">✕</button>
+          <button id="panelToggle" class="panel-icon" title="Collapse panel">▾</button>
+        </div>
+        <div class="panel-body" id="panelBody">
+          <div class="pane active" id="pane-terminal"></div>
+          <div class="pane" id="pane-output"></div>
+          <div class="pane" id="pane-preview"><iframe id="previewFrame" sandbox="allow-scripts allow-modals allow-forms" title="Live preview"></iframe></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <div class="sb-left"><span class="sb-item" id="sbBranch">⎇ main</span><span class="sb-item" id="sbSync">◉ Local</span></div>
+    <div class="sb-right"><span class="sb-item" id="sbCursor">Ln 1, Col 1</span><span class="sb-item">Spaces: 2</span><span class="sb-item" id="sbLang">Plain Text</span><span class="sb-item">UTF-8</span><span class="sb-item plan-status" id="sbPlan">FREE</span></div>
+  </footer>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div id="modalRoot" class="modal-root hidden"></div>
+<div id="palette" class="palette hidden">
+  <input id="paletteInput" type="text" placeholder="Type a command or file name…" autocomplete="off">
+  <div id="paletteList" class="palette-list"></div>
+  <div class="palette-foot"><span>↑↓ navigate</span><span>↵ select</span><span>esc close</span></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
